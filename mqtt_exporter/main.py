@@ -32,19 +32,18 @@ prom_msg_counter = None  # pylint: disable=C0103
 
 
 def _create_msg_counter_metrics():
-    global prom_msg_counter  # pylint: disable=W0603, C0103
+    """TODO: Implement this function"""
+    global prom_msg_counter
+    
+    labels = [settings.TOPIC_LABEL]
     if settings.MQTT_EXPOSE_CLIENT_ID:
-        prom_msg_counter = Counter(
-            f"{settings.PREFIX}message_total",
-            "Counter of received messages",
-            [settings.TOPIC_LABEL, "client_id"],
-        )
-    else:
-        prom_msg_counter = Counter(
-            f"{settings.PREFIX}message_total",
-            "Counter of received messages",
-            [settings.TOPIC_LABEL],
-        )
+        labels.append("client_id")
+    
+    prom_msg_counter = Counter(
+        "mqtt_message_total", 
+        "Total number of MQTT messages received.", 
+        labels
+    )
 
 
 def subscribe(client, _, __, result_code, *args):
