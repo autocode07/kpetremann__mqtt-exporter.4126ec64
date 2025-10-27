@@ -248,27 +248,31 @@ def _parse_message(raw_topic, raw_payload):
 
 def expose_metrics(_, userdata, msg):
     """Expose metrics to prometheus when a message has been published (callback)."""
-    for ignore in settings.IGNORED_TOPICS:
-        if fnmatch.fnmatch(msg.topic, ignore):
-            LOG.debug('Topic "%s" was ignored by entry "%s"', msg.topic, ignore)
-            return
-
-    if settings.LOG_MQTT_MESSAGE:
-        LOG.debug("New message from MQTT: %s - %s", msg.topic, msg.payload)
-
-    topic, payload = _parse_message(msg.topic, msg.payload)
-
-    if not topic or not payload:
+    topic = msg.topic
+    payload = msg.payload
+    
+    # Get client_id from userdata
+    client_id = userdata.get("client_id", "") if userdata else ""
+    
+    # Increment message counter
+    if prom_msg_counter:
+        if settings.MQTT_EXPOSE_CLIENT_ID:
+            prom_msg_counter.labels(**{settings.TOPIC_LABEL: topic, "client_id": client_id}).inc()
+        else:
+            prom_msg_counter.labels(**{settings.TOPIC_LABEL: topic}).inc()
+    
+    # Parse the message
+    parsed_topic, parsed_payload = _parse_message(topic, payload)
+    
+    # If parsing failed, return early
+    if parsed_topic is None or parsed_payload is None:
         return
-
-    _parse_metrics(payload, topic, userdata["client_id"])
-
-    # increment received message counter
-    labels = {settings.TOPIC_LABEL: topic}
-    if settings.MQTT_EXPOSE_CLIENT_ID:
-        labels["client_id"] = userdata["client_id"]
-
-    prom_msg_counter.labels(**labels).inc()
+    
+    # Parse and expose metrics
+    try:
+        _parse_metrics(parsed_payload, parsed_topic, client_id)
+    except Exception as err:
+        LOG.error("Failed to parse metrics from topic '%s': %s", topic, err)
 
 
 def main():
