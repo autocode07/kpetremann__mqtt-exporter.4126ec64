@@ -248,10 +248,6 @@ def _parse_message(raw_topic, raw_payload):
 
 def expose_metrics(_, userdata, msg):
     """Expose metrics to prometheus when a message has been published (callback)."""
-    for ignore in settings.IGNORED_TOPICS:
-        if fnmatch.fnmatch(msg.topic, ignore):
-            LOG.debug('Topic "%s" was ignored by entry "%s"', msg.topic, ignore)
-            return
 
     if settings.LOG_MQTT_MESSAGE:
         LOG.debug("New message from MQTT: %s - %s", msg.topic, msg.payload)
