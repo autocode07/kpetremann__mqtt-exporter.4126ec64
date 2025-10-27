@@ -271,42 +271,18 @@ def expose_metrics(_, userdata, msg):
     prom_msg_counter.labels(**labels).inc()
 
 
-def main():
-    """Start the exporter."""
-    if settings.MQTT_V5_PROTOCOL:
-        client = mqtt.Client(client_id=settings.MQTT_CLIENT_ID, protocol=mqtt.MQTTv5)
-    else:
-        # if MQTT version 5 is not requesteed, we let mqtt lib choosing the protocol version
-        client = mqtt.Client(client_id=settings.MQTT_CLIENT_ID)
-
-    def stop_request(signum, frame):
-        """Stop handler for SIGTERM and SIGINT.
-
-        Keyword arguments:
-        signum -- signal number
-        frame -- None or a frame object. Represents execution frames
-        """
-        LOG.warning("Stopping MQTT exporter")
-        LOG.debug("SIGNAL: %s, FRAME: %s", signum, frame)
-        client.disconnect()
-        sys.exit(0)
-
-    _create_msg_counter_metrics()
-    signal.signal(signal.SIGTERM, stop_request)
-    signal.signal(signal.SIGINT, stop_request)
-
-    # start prometheus server
-    start_http_server(settings.PROMETHEUS_PORT)
-
-    # define mqtt client
-    client.on_connect = subscribe
-    client.on_message = expose_metrics
-
-    # start the connection and the loop
-    if settings.MQTT_USERNAME and settings.MQTT_PASSWORD:
-        client.username_pw_set(settings.MQTT_USERNAME, settings.MQTT_PASSWORD)
-    client.connect(settings.MQTT_ADDRESS, settings.MQTT_PORT, settings.MQTT_KEEPALIVE)
-    client.loop_forever()
+def _create_msg_counter_metrics():
+    """Create message counter metrics."""
+    global prom_msg_counter
+    labels = [settings.TOPIC_LABEL]
+    if settings.MQTT_EXPOSE_CLIENT_ID:
+        labels.append("client_id")
+    
+    prom_msg_counter = Counter(
+        f"{settings.PREFIX}message_total",
+        "Total number of messages received from MQTT",
+        labels
+    )
 
 
 if __name__ == "__main__":
