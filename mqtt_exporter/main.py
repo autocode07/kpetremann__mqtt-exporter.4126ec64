@@ -97,7 +97,6 @@ def _parse_metric(data):
         data = data.decode()
 
     if isinstance(data, str):
-        data = data.upper()
 
         # Handling of switch data where their state is reported as ON/OFF
         if data in STATE_VALUES:
