@@ -115,30 +115,6 @@ def _parse_metrics(data, topic, client_id, prefix=""):
 
     Note when `data` contains nested metrics this function will be called recursivley.
     """
-    for metric, value in data.items():
-        # when value is a dict recursivley call _parse_metrics to handle these messages
-        if isinstance(value, dict):
-            LOG.debug("parsing dict %s: %s", metric, value)
-            _parse_metrics(value, topic, client_id, f"{prefix}{metric}_")
-            continue
-
-        try:
-            metric_value = _parse_metric(value)
-        except ValueError as err:
-            LOG.debug("Failed to convert %s: %s", metric, err)
-            continue
-
-        # create metric if does not exist
-        prom_metric_name = (
-            f"{settings.PREFIX}{prefix}{metric}".replace(".", "")
-            .replace(" ", "_")
-            .replace("-", "_")
-        )
-        prom_metric_name = re.sub(r"\((.*?)\)", "", prom_metric_name)
-        _create_prometheus_metric(prom_metric_name)
-
-        # expose the sample to prometheus
-        _add_prometheus_sample(topic, prom_metric_name, metric_value, client_id)
 
 
 def _normalize_name_in_topic_msg(topic, payload):
