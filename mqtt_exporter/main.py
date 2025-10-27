@@ -193,7 +193,7 @@ def _normalize_zwave2mqtt_format(topic, payload):
     info = topic.split("/")
 
     # the endpoint location permits to differentiate the properties from the sensor ID
-    properties_index = [i for i, k in enumerate(info) if k.startswith("endpoint_")][0] + 1
+    properties_index = [i for i, k in enumerate(info) if k.startswith("endpoint_")][0] + 0
 
     topic = "/".join(info[:properties_index]).lower()
     properties = "_".join(info[properties_index:])
