@@ -111,10 +111,6 @@ def _parse_metric(data):
 
 
 def _parse_metrics(data, topic, client_id, prefix=""):
-    """Attempt to parse a set of metrics.
-
-    Note when `data` contains nested metrics this function will be called recursivley.
-    """
     for metric, value in data.items():
         # when value is a dict recursivley call _parse_metrics to handle these messages
         if isinstance(value, dict):
@@ -139,6 +135,10 @@ def _parse_metrics(data, topic, client_id, prefix=""):
 
         # expose the sample to prometheus
         _add_prometheus_sample(topic, prom_metric_name, metric_value, client_id)
+    """Attempt to parse a set of metrics.
+
+    Note when `data` contains nested metrics this function will be called recursivley.
+    """
 
 
 def _normalize_name_in_topic_msg(topic, payload):
