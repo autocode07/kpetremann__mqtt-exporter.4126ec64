@@ -110,35 +110,39 @@ def _parse_metric(data):
     raise ValueError(f"Can't parse '{data}' to a number.")
 
 
-def _parse_metrics(data, topic, client_id, prefix=""):
+def _parse_metrics(data, topic, client_id, prefix=''):
     """Attempt to parse a set of metrics.
 
     Note when `data` contains nested metrics this function will be called recursivley.
     """
-    for metric, value in data.items():
-        # when value is a dict recursivley call _parse_metrics to handle these messages
-        if isinstance(value, dict):
-            LOG.debug("parsing dict %s: %s", metric, value)
-            _parse_metrics(value, topic, client_id, f"{prefix}{metric}_")
-            continue
-
-        try:
-            metric_value = _parse_metric(value)
-        except ValueError as err:
-            LOG.debug("Failed to convert %s: %s", metric, err)
-            continue
-
-        # create metric if does not exist
-        prom_metric_name = (
-            f"{settings.PREFIX}{prefix}{metric}".replace(".", "")
-            .replace(" ", "_")
-            .replace("-", "_")
-        )
-        prom_metric_name = re.sub(r"\((.*?)\)", "", prom_metric_name)
-        _create_prometheus_metric(prom_metric_name)
-
-        # expose the sample to prometheus
-        _add_prometheus_sample(topic, prom_metric_name, metric_value, client_id)
+    if isinstance(data, dict):
+        for key, value in data.items():
+            # Build the metric name with prefix
+            metric_key = f"{prefix}_{key}" if prefix else key
+            
+            if isinstance(value, dict):
+                # Recursively handle nested dictionaries
+                _parse_metrics(value, topic, client_id, metric_key)
+            else:
+                # Handle leaf values - create Prometheus metric
+                try:
+                    # Create the full metric name
+                    prom_metric_name = f"{settings.PREFIX}{topic}_{metric_key}"
+                    
+                    # Normalize metric name (replace invalid characters)
+                    prom_metric_name = re.sub(r'[^a-zA-Z0-9_]', '_', prom_metric_name)
+                    
+                    # Create the metric if it doesn't exist
+                    _create_prometheus_metric(prom_metric_name)
+                    
+                    # Parse and set the metric value
+                    metric_value = _parse_metric(value)
+                    _add_prometheus_sample(topic, prom_metric_name, metric_value, client_id)
+                    
+                except ValueError as error:
+                    LOG.debug("Failed to parse metric %s: %s", metric_key, error)
+                except Exception as error:
+                    LOG.warning("Error processing metric %s: %s", metric_key, error)
 
 
 def _normalize_name_in_topic_msg(topic, payload):
