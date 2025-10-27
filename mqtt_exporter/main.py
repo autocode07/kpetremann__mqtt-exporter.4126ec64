@@ -93,19 +93,6 @@ def _parse_metric(data):
     if isinstance(data, (int, float)):
         return data
 
-    if isinstance(data, bytes):
-        data = data.decode()
-
-    if isinstance(data, str):
-        data = data.upper()
-
-        # Handling of switch data where their state is reported as ON/OFF
-        if data in STATE_VALUES:
-            return STATE_VALUES[data]
-
-        # Last ditch effort, we got a string, let's try to cast it
-        return float(data)
-
     # We were not able to extract anything, let's bubble it up.
     raise ValueError(f"Can't parse '{data}' to a number.")
 
