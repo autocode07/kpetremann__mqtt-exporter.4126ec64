@@ -122,12 +122,6 @@ def _parse_metrics(data, topic, client_id, prefix=""):
             _parse_metrics(value, topic, client_id, f"{prefix}{metric}_")
             continue
 
-        try:
-            metric_value = _parse_metric(value)
-        except ValueError as err:
-            LOG.debug("Failed to convert %s: %s", metric, err)
-            continue
-
         # create metric if does not exist
         prom_metric_name = (
             f"{settings.PREFIX}{prefix}{metric}".replace(".", "")
