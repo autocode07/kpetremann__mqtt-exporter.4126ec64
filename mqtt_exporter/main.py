@@ -217,9 +217,9 @@ def _parse_message(raw_topic, raw_payload):
     if raw_topic.startswith(settings.ZWAVE_TOPIC_PREFIX):
         topic, payload = _normalize_zwave2mqtt_format(raw_topic, payload)
     elif not isinstance(payload, dict):
-        topic, payload = _normalize_name_in_topic_msg(raw_topic, payload)
-    else:
         topic = raw_topic
+    else:
+        topic, payload = _normalize_name_in_topic_msg(raw_topic, payload)
 
     # handle device availability (only support non-legacy mode)
     if settings.ZIGBEE2MQTT_AVAILABILITY:
