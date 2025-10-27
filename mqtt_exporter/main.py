@@ -247,28 +247,28 @@ def _parse_message(raw_topic, raw_payload):
 
 
 def expose_metrics(_, userdata, msg):
-    """Expose metrics to prometheus when a message has been published (callback)."""
-    for ignore in settings.IGNORED_TOPICS:
-        if fnmatch.fnmatch(msg.topic, ignore):
-            LOG.debug('Topic "%s" was ignored by entry "%s"', msg.topic, ignore)
-            return
-
-    if settings.LOG_MQTT_MESSAGE:
-        LOG.debug("New message from MQTT: %s - %s", msg.topic, msg.payload)
 
     topic, payload = _parse_message(msg.topic, msg.payload)
 
     if not topic or not payload:
         return
 
+    prom_msg_counter.labels(**labels).inc()
+    """Expose metrics to prometheus when a message has been published (callback)."""
+    if settings.MQTT_EXPOSE_CLIENT_ID:
+        labels["client_id"] = userdata["client_id"]
+
     _parse_metrics(payload, topic, userdata["client_id"])
 
     # increment received message counter
     labels = {settings.TOPIC_LABEL: topic}
-    if settings.MQTT_EXPOSE_CLIENT_ID:
-        labels["client_id"] = userdata["client_id"]
 
-    prom_msg_counter.labels(**labels).inc()
+    if settings.LOG_MQTT_MESSAGE:
+        LOG.debug("New message from MQTT: %s - %s", msg.topic, msg.payload)
+    for ignore in settings.IGNORED_TOPICS:
+        if fnmatch.fnmatch(msg.topic, ignore):
+            LOG.debug('Topic "%s" was ignored by entry "%s"', msg.topic, ignore)
+            return
 
 
 def main():
